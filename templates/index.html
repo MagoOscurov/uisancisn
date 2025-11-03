@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pokémon Battle Simulator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body {
+            background-color: #f0f0f0;
+            font-family: 'Arial', sans-serif;
+        }
+        .pokemon-card {
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px;
+            background: white;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .pokemon-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .pokemon-card.selected {
+            border: 3px solid #0d6efd;
+            background-color: #e7f1ff;
+        }
+        .battle-arena {
+            background-color: #4CAF50;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+            color: white;
+        }
+        .pokemon-sprite {
+            width: 150px;
+            height: 150px;
+            object-fit: contain;
+            background-color: rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            padding: 10px;
+        }
+        .hp-bar {
+            height: 20px;
+            margin: 5px 0;
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+        .hp-fill {
+            height: 100%;
+            background-color: #4CAF50;
+            transition: width 0.5s;
+        }
+        .message-log {
+            height: 150px;
+            overflow-y: auto;
+            background-color: #f8f9fa;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+            margin-top: 20px;
+        }
+        .move-btn {
+            margin: 5px;
+            width: 45%;
+        }
+        .team-selection {
+            display: none;
+        }
+        .battle-interface {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-4">
+        <h1 class="text-center mb-4">Pokémon Battle Simulator 3v3</h1>
+        
+        <!-- Team Selection Screen -->
+        <div id="team-selection" class="team-selection">
+            <h2>Select your team (3 Pokémon)</h2>
+            <div class="row" id="pokemon-selection">
+                <!-- Pokémon cards will be added here by JavaScript -->
+            </div>
+            <div class="text-center mt-4">
+                <button id="start-battle" class="btn btn-primary btn-lg" disabled>Start Battle</button>
+            </div>
+        </div>
+
+        <!-- Battle Interface -->
+        <div id="battle-interface" class="battle-interface">
+            <div class="battle-arena">
+                <!-- Opponent's Team -->
+                <div class="row justify-content-center mb-4">
+                    <div class="col-md-8">
+                        <h4 class="text-center mb-3">Equipo Rival</h4>
+                        <div class="row" id="opponent-team">
+                            <!-- Los Pokémon del rival se agregarán aquí -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Current Opponent's Pokémon -->
+                <div class="row justify-content-center mb-4">
+                    <div class="col-md-5 text-center">
+                        <div class="pokemon-info">
+                            <h3 id="opponent-name" class="mb-2">Opponent's Pokémon</h3>
+                            <div id="opponent-type" class="mb-2"></div>
+                            <div class="hp-bar-container">
+                                <div class="d-flex justify-content-between">
+                                    <span>HP:</span>
+                                    <span id="opponent-hp-text">100/100</span>
+                                </div>
+                                <div class="hp-bar">
+                                    <div id="opponent-hp-fill" class="hp-fill" style="width: 100%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3">
+                            <img id="opponent-sprite" class="pokemon-sprite" src="" alt="Opponent Pokémon">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- VS Badge -->
+                <div class="text-center my-3">
+                    <span class="badge bg-danger fs-4 px-4 py-2">VS</span>
+                </div>
+                
+                <!-- Player's Pokémon -->
+                <div class="row justify-content-center mt-4">
+                    <div class="col-md-5 text-center">
+                        <div class="mb-3">
+                            <img id="player-sprite" class="pokemon-sprite" src="" alt="Your Pokémon">
+                        </div>
+                        <div class="pokemon-info">
+                            <h3 id="player-name" class="mb-2">Your Pokémon</h3>
+                            <div id="player-type" class="mb-2"></div>
+                            <div class="hp-bar-container">
+                                <div class="d-flex justify-content-between">
+                                    <span>HP:</span>
+                                    <span id="player-hp-text">100/100</span>
+                                </div>
+                                <div class="hp-bar">
+                                    <div id="player-hp-fill" class="hp-fill" style="width: 100%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Battle Controls -->
+            <div class="row mt-4">
+                <div class="col-md-10 offset-md-1">
+                    <!-- Message Log -->
+                    <div class="message-log" id="battle-log">
+                        <p>A wild battle is about to begin!</p>
+                    </div>
+                    
+                    <!-- Moves Container -->
+                    <div id="moves-container" class="moves-container">
+                        <h4 class="moves-title">Choose a move</h4>
+                        <div class="row" id="moves-row">
+                            <!-- Move buttons will be added here by JavaScript -->
+                        </div>
+                    </div>
+                    
+                    <!-- Action Buttons -->
+                    <div class="text-center mt-4">
+                        <button id="new-battle" class="battle-button">New Battle</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
